@@ -7170,6 +7170,11 @@ fn dialogs(ui: &mut Ui, ed: &mut Editor, action: &mut Option<UiAction>) {
                 if tips::hover(ui.button("Save all"), "Save all projects and quit").clicked() {
                     let mut any_failed = false;
                     for &idx in &dirty_indices {
+                        #[cfg(target_arch = "wasm32")]
+                        if crate::app::web::workspace::hosted() {
+                            any_failed = true;
+                            break;
+                        }
                         if let Some(p) = ed.documents[idx].path.clone() {
                             if !ed.save_doc(idx, &p) {
                                 any_failed = true;
@@ -9860,3 +9865,7 @@ mod tests {
         assert!(ed.parts_bin_open, "bottom-edge handle opens drawer");
     }
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;

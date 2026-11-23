@@ -1998,12 +1998,15 @@ fn write_atomic(fs: &impl SaveFs, path: &Path, bytes: &[u8]) -> io::Result<()> {
         }
         let _ = std::fs::remove_file(&aside);
     }
-    match std::fs::metadata(path) {
-        Ok(m) if m.len() == bytes.len() as u64 => Ok(()),
-        Ok(m) => Err(io::Error::other(format!(
-            "{} has {} bytes after saving, not {}; the drive didn't keep the file",
+    #[cfg(not(target_arch = "wasm32"))]
+    let stored_len = std::fs::metadata(path).map(|metadata| metadata.len());
+    #[cfg(target_arch = "wasm32")]
+    let stored_len = std::fs::file_len(path);
+    match stored_len {
+        Ok(len) if len == bytes.len() as u64 => Ok(()),
+        Ok(len) => Err(io::Error::other(format!(
+            "{} has {len} bytes after saving, not {}; the drive didn't keep the file",
             path.display(),
-            m.len(),
             bytes.len()
         ))),
         Err(e) => Err(context(format!("{} isn't there after saving", path.display()))(e)),
@@ -3347,3 +3350,7 @@ mod tests {
         assert!(decoded.pieces[0].strokes.as_ref().is_none_or(|st| st.parts.is_empty()));
     }
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;

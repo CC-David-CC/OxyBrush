@@ -2,10 +2,24 @@
 //! its lifetime. Launchers atomically enqueue a request when that lock is
 //! held, so simultaneous sends don't start competing receiver windows.
 
+#[cfg(not(target_arch = "wasm32"))]
 use fs4::fs_std::FileExt;
+
+#[cfg(target_arch = "wasm32")]
+trait FileExt {
+    fn try_lock_exclusive(&self) -> std::io::Result<bool>;
+}
+#[cfg(target_arch = "wasm32")]
+impl FileExt for std::fs::File {
+    fn try_lock_exclusive(&self) -> std::io::Result<bool> {
+        Ok(true)
+    }
+}
+
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub(crate) enum Registration {
@@ -117,3 +131,7 @@ mod tests {
         fs::remove_dir_all(directory).unwrap();
     }
 }
+
+// Playground's browser build: the page's clock (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};

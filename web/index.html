@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>OxyBrush</title>
+  <!-- OxyBrush in the browser, for Playground (patches/zbrush.yaml in the openplayground repository). Built by scripts/build-web.sh. -->
+  <link data-trunk rel="rust" href="../crates/oxy-app/Cargo.toml" data-bin="oxybrush" data-wasm-opt="0" />
+  <link data-trunk rel="copy-file" href="start.mjs" />
+  <link data-trunk rel="copy-file" href="style.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="module" src="./start.mjs"></script>
+</head>
+<body>
+  <canvas id="oxybrush_canvas"></canvas>
+  <div id="oxybrush_loading">Loading OxyBrush&hellip;</div>
+</body>
+</html>

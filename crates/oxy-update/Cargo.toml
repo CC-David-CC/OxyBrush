@@ -18,7 +18,6 @@ serde_json.workspace = true
 sha2.workspace = true
 ed25519-dalek.workspace = true
 getrandom.workspace = true
-ureq = { workspace = true, optional = true }
 
 [[bin]]
 name = "oxy-update-sign"
@@ -30,3 +29,7 @@ required-features = ["network"]
 
 [lints]
 workspace = true
+
+# Playground's browser build (patches/zbrush.yaml): the same crate, native only.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { workspace = true, optional = true }

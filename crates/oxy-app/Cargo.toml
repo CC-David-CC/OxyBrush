@@ -32,13 +32,11 @@ wgpu.workspace = true
 winit.workspace = true
 egui.workspace = true
 egui-wgpu.workspace = true
-egui-winit.workspace = true
 pollster.workspace = true
 log.workspace = true
 env_logger.workspace = true
 serde_json.workspace = true
 rfd.workspace = true
-fs4 = "0.13.1"
 dirs.workspace = true
 png.workspace = true
 # JPEG matcaps (pure Rust; MIT OR Apache-2.0 OR Zlib).
@@ -57,3 +55,18 @@ winresource = "0.1.34"
 # elsewhere.
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = { version = "0.21", default-features = false }
+
+# Playground's browser build (patches/zbrush.yaml).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+egui-winit.workspace = true
+fs4 = "0.13.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+egui-winit = { version = "0.37", default-features = false, features = ["accesskit"] }
+wgpu = { version = "30", features = ["webgpu"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window", "Location", "Document", "Element", "HtmlCanvasElement", "DragEvent", "DataTransfer", "FileList", "File", "Blob", "console"] }
+web-time = "1"
+getrandom = { version = "0.3", features = ["wasm_js"] }

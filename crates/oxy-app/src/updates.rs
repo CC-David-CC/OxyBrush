@@ -66,12 +66,13 @@ impl Default for Updater {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn now_secs() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// Whether this build contains the network code.
-pub const AVAILABLE: bool = cfg!(feature = "updater");
+pub const AVAILABLE: bool = cfg!(all(feature = "updater", not(target_arch = "wasm32")));
 
 impl Updater {
     pub fn busy(&self) -> bool {
@@ -357,4 +358,10 @@ mod tests {
             }
         }
     }
+}
+
+// Playground's browser build: the browser's clock (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+pub fn now_secs() -> u64 {
+    (js_sys::Date::now() / 1000.0) as u64
 }

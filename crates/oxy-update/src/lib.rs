@@ -17,8 +17,24 @@ pub mod release;
 pub mod verify;
 pub mod version;
 
-#[cfg(feature = "network")]
+#[cfg(all(feature = "network", not(target_arch = "wasm32")))]
 pub mod net;
+
+// Playground's browser build (patches/zbrush.yaml): no updater on a page.
+#[cfg(all(feature = "network", target_arch = "wasm32"))]
+pub mod net {
+    use crate::release::{InstallKind, Update};
+    use crate::version::Version;
+    use std::path::{Path, PathBuf};
+
+    pub fn check(_: &Version, _: InstallKind) -> Result<Option<Update>, String> {
+        Err("the updater is off in the browser".into())
+    }
+
+    pub fn download(_: &Update, _: &Path, _: &mut dyn FnMut(u64, u64)) -> Result<PathBuf, String> {
+        Err("the updater is off in the browser".into())
+    }
+}
 
 pub use release::{Asset, InstallKind, Release};
 pub use version::Version;

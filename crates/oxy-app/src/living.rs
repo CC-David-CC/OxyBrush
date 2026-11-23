@@ -3796,3 +3796,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&temp_dir);
     }
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;

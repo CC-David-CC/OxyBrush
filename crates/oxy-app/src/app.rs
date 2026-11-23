@@ -465,6 +465,7 @@ impl App {
         self.saved_keymap = text;
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn init_gfx(&mut self, event_loop: &ActiveEventLoop) -> Result<(), String> {
         // The window as it was last time (issue #95), except in automated
         // runs, which keep the fixed default size.
@@ -1094,6 +1095,7 @@ impl App {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn spawn_dialog<F>(&mut self, future: F, map: impl FnOnce(Option<PathBuf>) -> DialogReply + Send + 'static)
     where
         F: std::future::Future<Output = Option<rfd::FileHandle>> + Send + 'static,
@@ -1113,6 +1115,7 @@ impl App {
 
     /// Several files from one dialog. `pick_files` is rfd's multi-select,
     /// so Shift-click and Ctrl/Cmd-click work in the native panel.
+    #[cfg(not(target_arch = "wasm32"))]
     fn spawn_files<F>(&mut self, future: F, map: impl FnOnce(Option<Vec<PathBuf>>) -> DialogReply + Send + 'static)
     where
         F: std::future::Future<Output = Option<Vec<rfd::FileHandle>>> + Send + 'static,
@@ -1131,6 +1134,10 @@ impl App {
     }
 
     fn run_action(&mut self, action: UiAction) {
+        #[cfg(target_arch = "wasm32")]
+        if web::workspace::request(action, &mut self.editor) {
+            return;
+        }
         let ed = &mut self.editor;
         match action {
             UiAction::Save | UiAction::SaveThenContinue => {
@@ -1758,6 +1765,8 @@ impl ApplicationHandler for App {
         if accept_bridge && let Some(inbox) = &self.bridge_inbox {
             wait = wait.min(inbox.wait(Instant::now()));
         }
+        #[cfg(target_arch = "wasm32")]
+        self.web_sync();
         event_loop.set_control_flow(ControlFlow::WaitUntil(Instant::now() + wait));
     }
 
@@ -2470,3 +2479,11 @@ mod tests {
         }
     }
 }
+
+// Playground's browser build: the page's side, and the dialogs, clock and files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+pub mod web;
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;
+#[cfg(target_arch = "wasm32")]
+use web::rfd;

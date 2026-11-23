@@ -3682,3 +3682,7 @@ mod tests {
         assert!(scaled_count > 5, "surrounding vertices scaled: {scaled_count}");
     }
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;

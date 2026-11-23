@@ -18010,3 +18010,7 @@ mod tests {
         assert_eq!(e.documents[2].scene.pieces.len(), 2);
     }
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;

@@ -1068,3 +1068,11 @@ Connections:  {\n\
         }
     }
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+mod web;
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;
+#[cfg(target_arch = "wasm32")]
+use web::tobj;

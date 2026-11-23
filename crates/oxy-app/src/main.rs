@@ -113,6 +113,12 @@ fn detect_linux_tablet() -> Option<String> {
     None
 }
 
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    app::web::main()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut link_launch = false;

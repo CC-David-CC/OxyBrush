@@ -703,3 +703,7 @@ pub(crate) fn replace_group(base: &Mesh, group: u32, extra: &Mesh) -> Mesh {
     }
     Mesh::from_data(out)
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;

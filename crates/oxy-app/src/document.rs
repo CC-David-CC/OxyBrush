@@ -317,3 +317,7 @@ impl Document {
         self.history.revision() != self.saved_revision || self.alphas_unsaved || self.pieces_unsaved
     }
 }
+
+// Playground's browser build: the files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;

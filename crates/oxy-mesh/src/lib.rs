@@ -3216,3 +3216,7 @@ mod tests {
         assert_eq!(m.triangle_count(), orig_tris);
     }
 }
+
+// Playground's browser build: std's clock and files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+pub mod playground;
