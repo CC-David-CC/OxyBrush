@@ -2388,6 +2388,26 @@ fn remember_window(ed: &mut crate::editor::Editor, window: &Window) {
     ed.window_geometry = Some(g);
 }
 
+/// The WebOS viewer supplies Files, help and application updates for its hosted workspace.
+pub(crate) fn webos_workspace() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        web::workspace::hosted()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        false
+    }
+}
+
+// Playground's browser build: the page's side, and the dialogs, clock and files (patches/zbrush.yaml).
+#[cfg(target_arch = "wasm32")]
+pub mod web;
+#[cfg(target_arch = "wasm32")]
+use oxy_mesh::playground::std;
+#[cfg(target_arch = "wasm32")]
+use web::rfd;
+
 #[cfg(test)]
 mod tests {
     use super::{PEN_HOLD, PenPress, frame_dimensions, note_held_key};
@@ -2479,23 +2499,3 @@ mod tests {
         }
     }
 }
-
-/// The WebOS viewer supplies Files, help and application updates for its hosted workspace.
-pub(crate) fn webos_workspace() -> bool {
-    #[cfg(target_arch = "wasm32")]
-    {
-        web::workspace::hosted()
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        false
-    }
-}
-
-// Playground's browser build: the page's side, and the dialogs, clock and files (patches/zbrush.yaml).
-#[cfg(target_arch = "wasm32")]
-pub mod web;
-#[cfg(target_arch = "wasm32")]
-use oxy_mesh::playground::std;
-#[cfg(target_arch = "wasm32")]
-use web::rfd;

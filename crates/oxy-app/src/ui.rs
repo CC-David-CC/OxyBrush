@@ -8791,7 +8791,9 @@ mod tests {
         ed.scene.set_active(0);
         let ctx = egui::Context::default();
         test_apply_theme(&ctx, false, 1.0, ed.layout);
-        let eyes = widgets_labelled(&mut ed, &ctx, plain::PIECE_HIDE);
+        // Accessibility updates can enumerate nodes in either order. Match the visible rows.
+        let mut eyes = widgets_labelled(&mut ed, &ctx, plain::PIECE_HIDE);
+        eyes.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
         assert!(eyes.len() >= 2, "an eye button per piece: {eyes:?}");
         let n = ed.scene.pieces.len();
 
