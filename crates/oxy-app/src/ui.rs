@@ -7050,8 +7050,10 @@ fn dialogs(ui: &mut Ui, ed: &mut Editor, action: &mut Option<UiAction>) {
             tips::hover(ui.hyperlink(crate::support::REPO_URL), plain::REPO);
             ui.add_space(6.0);
             ui.label(
-                RichText::new("This is a beta. Thank you for testing! Please report anything odd via Help > Report a bug.")
-                    .weak(),
+                RichText::new(
+                    "This is a beta. Thank you for testing! Please report anything odd via Help > Report a bug.",
+                )
+                .weak(),
             );
         }
         ui.add_space(6.0);

@@ -59,6 +59,8 @@ Each release has `SHA256SUMS.txt` for verifying downloads.
 
 ## Getting started
 
+The WebOS browser edition includes the sculpting guide, keyboard shortcuts and system information in Help. See [OxyBrush in WebOS](web/README.md) for the browser build and Files integration.
+
 The first time OxyBrush starts, a welcome window helps you pick a starting shape (sphere, cube, plane, a female or male human base mesh, or an empty scene), open a project or import a mesh, and choose a layout. **File > Close project** brings it back, after asking to save unsaved work, and **File > Revert** reloads the project as you last saved it. Hover over any brush or control for a short explanation and its shortcut; on a touch screen, press and hold it.
 
 ![The welcome window with starter shapes and the basic controls](docs/images/welcome.png)
