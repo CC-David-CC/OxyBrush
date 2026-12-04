@@ -1841,7 +1841,9 @@ fn settings_updates_tab(ui: &mut Ui, ed: &mut Editor) {
     ui.label(RichText::new(format!("Installed version: OxyBrush {}", env!("CARGO_PKG_VERSION"))).weak().small());
     ui.add_space(6.0);
 
-    update_menu(ui, ed);
+    if !crate::app::webos_workspace() {
+        update_menu(ui, ed);
+    }
 }
 
 /// A "look": a theme with the accent, corners and viewport background that
@@ -4586,11 +4588,13 @@ fn help_menu(ui: &mut Ui, ed: &mut Editor) {
         ed.show_shortcuts = true;
     }
     ui.separator();
-    if tips::hover(ui.button("Report a bug…"), plain::REPORT_BUG).clicked() {
-        open(ui, ed.system_info.bug_report_url());
-    }
-    if tips::hover(ui.button("Send feedback…"), plain::FEEDBACK).clicked() {
-        open(ui, ed.system_info.feedback_url());
+    if !crate::app::webos_workspace() {
+        if tips::hover(ui.button("Report a bug…"), plain::REPORT_BUG).clicked() {
+            open(ui, ed.system_info.bug_report_url());
+        }
+        if tips::hover(ui.button("Send feedback…"), plain::FEEDBACK).clicked() {
+            open(ui, ed.system_info.feedback_url());
+        }
     }
     if tips::hover(ui.button("Copy system info"), plain::COPY_INFO).clicked() {
         ui.ctx().copy_text(ed.system_info.text());
@@ -4603,17 +4607,19 @@ fn help_menu(ui: &mut Ui, ed: &mut Editor) {
         crate::support::open_folder(&dir);
     }
     ui.separator();
-    if tips::button(ui, "Check for updates…", Cmd::CheckUpdates).clicked() {
-        ed.updater.show_window = true;
-        if !ed.updater.managed_by_flatpak() {
-            ed.updater.check(crate::updates::now_secs());
+    if !crate::app::webos_workspace() {
+        if tips::button(ui, "Check for updates…", Cmd::CheckUpdates).clicked() {
+            ed.updater.show_window = true;
+            if !ed.updater.managed_by_flatpak() {
+                ed.updater.check(crate::updates::now_secs());
+            }
         }
-    }
-    if tips::hover(ui.button("Testing guide (online)"), plain::TESTING_GUIDE).clicked() {
-        open(ui, format!("{REPO_URL}/blob/main/docs/TESTING_GUIDE.md"));
-    }
-    if tips::hover(ui.button("Changelog"), plain::CHANGELOG).clicked() {
-        open(ui, format!("{REPO_URL}/blob/main/CHANGELOG.md"));
+        if tips::hover(ui.button("Testing guide (online)"), plain::TESTING_GUIDE).clicked() {
+            open(ui, format!("{REPO_URL}/blob/main/docs/TESTING_GUIDE.md"));
+        }
+        if tips::hover(ui.button("Changelog"), plain::CHANGELOG).clicked() {
+            open(ui, format!("{REPO_URL}/blob/main/CHANGELOG.md"));
+        }
     }
     if tips::hover(ui.button("About OxyBrush"), plain::ABOUT).clicked() {
         ed.show_about = true;
@@ -7040,12 +7046,14 @@ fn dialogs(ui: &mut Ui, ed: &mut Editor, action: &mut Option<UiAction>) {
                 .weak()
                 .small(),
         );
-        tips::hover(ui.hyperlink(crate::support::REPO_URL), plain::REPO);
-        ui.add_space(6.0);
-        ui.label(
-            RichText::new("This is a beta. Thank you for testing! Please report anything odd via Help > Report a bug.")
-                .weak(),
-        );
+        if !crate::app::webos_workspace() {
+            tips::hover(ui.hyperlink(crate::support::REPO_URL), plain::REPO);
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new("This is a beta. Thank you for testing! Please report anything odd via Help > Report a bug.")
+                    .weak(),
+            );
+        }
         ui.add_space(6.0);
         egui::Grid::new("about_info").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
             ui.label("OS");

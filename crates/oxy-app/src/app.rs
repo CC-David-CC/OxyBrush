@@ -2480,6 +2480,18 @@ mod tests {
     }
 }
 
+/// The WebOS viewer supplies Files, help and application updates for its hosted workspace.
+pub(crate) fn webos_workspace() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        web::workspace::hosted()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        false
+    }
+}
+
 // Playground's browser build: the page's side, and the dialogs, clock and files (patches/zbrush.yaml).
 #[cfg(target_arch = "wasm32")]
 pub mod web;

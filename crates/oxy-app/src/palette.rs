@@ -77,15 +77,15 @@ fn ui_cmd(ed: &Editor, id: Cmd, keywords: &'static str, a: UiAction) -> Entry {
 
 /// Every command the palette offers (menus have the same actions).
 fn commands(ed: &Editor) -> Vec<Entry> {
-    let mut list = commands_always(ed);
+    let mut list = platform_commands(ed, crate::app::webos_workspace());
     if ed.send_back_available() {
         list.insert(4, cmd(ed, Cmd::SendBack, "oxycharacter character link return export morph", Editor::send_back));
     }
     list
 }
 
-fn commands_always(ed: &Editor) -> Vec<Entry> {
-    vec![
+fn platform_commands(ed: &Editor, webos: bool) -> Vec<Entry> {
+    let mut list = vec![
         ui_cmd(ed, Cmd::Open, "file project load", UiAction::Open),
         ui_cmd(ed, Cmd::Import, "obj stl file", UiAction::Import),
         ui_cmd(ed, Cmd::Save, "file project", UiAction::Save),
@@ -575,12 +575,6 @@ fn commands_always(ed: &Editor) -> Vec<Entry> {
             }),
             cmd: None,
         },
-        cmd(ed, Cmd::CheckUpdates, "help version", |e| {
-            e.updater.show_window = true;
-            if !e.updater.managed_by_flatpak() {
-                e.updater.check(crate::updates::now_secs());
-            }
-        }),
         cmd(ed, Cmd::Revert, "revert reload saved discard changes undo all file", Editor::revert),
         cmd(ed, Cmd::CloseProject, "close project document file", |e| e.request(Pending::Close)),
         cmd(ed, Cmd::NewTab, "tab new document project open", |e| {
@@ -610,7 +604,16 @@ fn commands_always(ed: &Editor) -> Vec<Entry> {
         }),
         cmd(ed, Cmd::Palette, "commands search find run", |e| e.palette = Some(Palette::new(PaletteMode::Everything))),
         cmd(ed, Cmd::FindBrush, "brush pick search find", |e| e.palette = Some(Palette::new(PaletteMode::Brushes))),
-    ]
+    ];
+    if !webos {
+        list.push(cmd(ed, Cmd::CheckUpdates, "help version", |e| {
+            e.updater.show_window = true;
+            if !e.updater.managed_by_flatpak() {
+                e.updater.check(crate::updates::now_secs());
+            }
+        }));
+    }
+    list
 }
 
 /// Run the palette's entry for command `id`, as choosing it in the palette
@@ -885,6 +888,15 @@ mod tests {
 
     fn labels(v: &[Entry]) -> Vec<&str> {
         v.iter().map(|e| e.label.as_str()).collect()
+    }
+
+    #[test]
+    fn hosted_palette_has_local_help_and_no_external_updater() {
+        let editor = Editor::default();
+        let webos = platform_commands(&editor, true);
+        assert!(webos.iter().any(|entry| entry.cmd == Some(Cmd::Guide)));
+        assert!(webos.iter().all(|entry| entry.cmd != Some(Cmd::CheckUpdates)));
+        assert!(platform_commands(&editor, false).iter().any(|entry| entry.cmd == Some(Cmd::CheckUpdates)));
     }
 
     #[test]
