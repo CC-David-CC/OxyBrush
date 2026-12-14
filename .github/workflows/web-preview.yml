@@ -1,0 +1,42 @@
+name: Browser preview build
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - .github/workflows/web-preview.yml
+      - scripts/build_web_preview.sh
+      - Cargo.lock
+      - Cargo.toml
+      - 'crates/oxy-web/**'
+      - 'crates/oxy-doc/**'
+      - 'crates/oxy-history/**'
+      - 'crates/oxy-io/**'
+      - 'crates/oxy-mesh/**'
+      - 'crates/oxy-sculpt/**'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.99.1
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install matching wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Build the browser package
+        run: |
+          scripts/build_web_preview.sh web-preview
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          mkdir -p dist
+          (cd web-preview && zip -qr "../dist/OxyBrush-${version}-web-wasm.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-preview
+          path: dist/*-web-wasm.zip
+          if-no-files-found: error

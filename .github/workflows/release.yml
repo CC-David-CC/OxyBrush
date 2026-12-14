@@ -259,9 +259,15 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  browser:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/web-preview.yml
+
   publish:
     if: github.event_name == 'release'
-    needs: [version, windows, linux, flatpak, macos, blender-extension]
+    needs: [version, windows, linux, flatpak, macos, blender-extension, browser]
     runs-on: ubuntu-latest
     env:
       # Optional: an ed25519 key that signs SHA256SUMS.txt for the in-app

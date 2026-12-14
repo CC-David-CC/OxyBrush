@@ -2800,6 +2800,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxy-web"
+version = "5.5.0"
+dependencies = [
+ "glam",
+ "oxy-doc",
+ "oxy-history",
+ "oxy-io",
+ "oxy-mesh",
+ "oxy-sculpt",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "oxy-ztl"
 version = "5.5.0"
 dependencies = [

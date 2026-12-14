@@ -8,7 +8,7 @@
 
 mod camera;
 mod glass;
-mod hard_edges;
+use oxy_mesh::hard_edges;
 pub mod lighting;
 mod modeling;
 mod reference;
@@ -20,9 +20,9 @@ pub use camera::{
     fov_y_from_focal_mm, quantize_focal_mm, wrap_signed_pi,
 };
 pub use glass::GlassMaterial;
-pub use hard_edges::DEFAULT_SPLIT_ANGLE_DEG;
 pub use matcap::MatcapPreset;
 pub use modeling::ModelingEdge;
+pub use oxy_mesh::hard_edges::DEFAULT_SPLIT_ANGLE_DEG;
 
 use bytemuck::{Pod, Zeroable};
 use oxy_mesh::Mesh;
