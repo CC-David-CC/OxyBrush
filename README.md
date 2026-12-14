@@ -123,6 +123,10 @@ Testers are the most useful contribution right now, especially with **pen tablet
 3. See what's coming in [Coming next](docs/PLANNED_FEATURES.md) and tell us what you'd want first.
 4. Share impressions with **Help > Send feedback…**, or chat with other testers on [Discord](https://discord.gg/Vfm7Km7xvG): what felt good, what was frustrating, what you missed.
 
+## Browser preview
+
+Use the [hosted OxyBrush Beta preview](https://crisprintsstuff.github.io/OxyBrush-Beta/) to try sculpting in a browser. Starting with the next Stable release, download its `OxyBrush-<version>-web-wasm.zip` from [Releases](https://github.com/crisprintsstuff/OxyBrush/releases) to host the matching Stable preview. Unzip the archive and run `python3 -m http.server 8000` from the extracted folder, then open `http://localhost:8000` in a browser with WebGL 2. Projects and strokes run locally. See the [browser preview guide](docs/rfcs/0077-browser-sculpt-preview.md) for supported operations and file limits.
+
 ## Features
 
 ### Sculpting

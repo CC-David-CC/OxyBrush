@@ -987,6 +987,11 @@ fn decode_morph(raw: &[u8]) -> Option<crate::SavedMorph> {
 }
 
 pub fn decode(data: &[u8]) -> Result<SceneData> {
+    decode_with_budget(data, u64::MAX)
+}
+
+/// Bound cumulative decompression allocations for clients with smaller memory limits.
+pub fn decode_with_budget(data: &[u8], mut remaining: u64) -> Result<SceneData> {
     let mut r = Reader { data, pos: 0 };
     if data.len() < 8 || r.take(8)? != MAGIC {
         return Err(Error::NotOxb);
@@ -1036,6 +1041,9 @@ pub fn decode(data: &[u8]) -> Result<SceneData> {
             log::warn!("skipping reference image beyond the project image budget");
             continue;
         }
+        remaining = remaining
+            .checked_sub(raw_len)
+            .ok_or_else(|| Error::Corrupt("project exceeds decompression budget".into()))?;
         let raw = match lz4_flex::block::decompress(packed, raw_len as usize) {
             Ok(raw) => raw,
             Err(_) if morph || cameras || fur_colors || camera_lights => {
@@ -2905,25 +2913,30 @@ fn write_atomic(fs: &impl SaveFs, path: &Path, bytes: &[u8]) -> io::Result<()> {
     let context = |what: String| move |e: io::Error| io::Error::new(e.kind(), format!("{what}: {e}"));
     let hidden = dir.join(format!(".{file_name}.{pid}.tmp"));
     let visible = dir.join(format!("{file_name}.{pid}.tmp"));
-    let (tmp, mut f) = match fs.create(&hidden) {
-        Ok(f) => (hidden, f),
-        Err(first) => {
-            log::warn!("could not create {} ({first}); trying a visible temporary file", hidden.display());
-            let f = fs.create(&visible).map_err(context(format!("could not create a file in {}", dir.display())))?;
-            (visible, f)
+    let (tmp, write) = {
+        let (tmp, mut f) = match fs.create(&hidden) {
+            Ok(f) => (hidden, f),
+            Err(first) => {
+                log::warn!("could not create {} ({first}); trying a visible temporary file", hidden.display());
+                let f =
+                    fs.create(&visible).map_err(context(format!("could not create a file in {}", dir.display())))?;
+                (visible, f)
+            }
+        };
+        let write = f.write_all(bytes).map_err(context(format!("could not write {}", tmp.display())));
+        if write.is_ok()
+            && let Err(e) = fs.sync(&f)
+        {
+            // The bytes are written; this drive cannot promise they are on disk yet.
+            log::warn!("the drive holding {} doesn't support a full flush ({e}); saving without it", dir.display());
         }
+        (tmp, write)
     };
     let cleanup = |e: io::Error| {
         let _ = std::fs::remove_file(&tmp);
         e
     };
-    f.write_all(bytes).map_err(context(format!("could not write {}", tmp.display()))).map_err(cleanup)?;
-    if let Err(e) = fs.sync(&f) {
-        // Not a reason to fail: the bytes are written; this drive just
-        // can't promise they're on its disk yet.
-        log::warn!("the drive holding {} doesn't support a full flush ({e}); saving without it", dir.display());
-    }
-    drop(f);
+    write.map_err(cleanup)?;
     // On Windows, `rename` replaces an existing file as well.
     if let Err(e) = fs.rename(&tmp, path) {
         if !path.exists() {
