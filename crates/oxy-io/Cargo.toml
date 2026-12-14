@@ -16,6 +16,8 @@ serde_json.workspace = true
 fbx-reader.workspace = true
 fbx-rs.workspace = true
 crc32fast.workspace = true
+oxy-sculpt.workspace = true
+png.workspace = true
 
 [lints]
 workspace = true

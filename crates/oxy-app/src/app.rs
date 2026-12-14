@@ -135,6 +135,7 @@ enum DialogReply {
     SaveAs(Option<PathBuf>),
     LoadMatcap(Option<PathBuf>),
     LoadReference { doc_id: u64, imported: Option<Result<oxy_doc::ReferenceImage, String>> },
+    LoadVertexPaintImage { doc_id: u64, imported: Option<Result<oxy_doc::ReferenceImage, String>> },
     LoadAlpha { doc_id: u64, imported: Option<Result<crate::alpha_library::Imported, String>> },
     LoadSurfaceNoiseAlpha { doc_id: u64, imported: Option<Result<oxy_sculpt::Alpha, String>> },
     ExportAlpha(Option<PathBuf>),
@@ -160,17 +161,16 @@ struct TouchPoint {
 impl TouchPoint {
     /// Some pen drivers omit force in individual movement events. Keep
     /// the last measured force for this contact, including a valid zero.
-    fn pressure(&mut self, force: Option<f32>) -> f32 {
+    fn pressure(&mut self, force: Option<f32>) -> Option<f32> {
         self.force = force.or(self.force);
-        self.force.unwrap_or(1.0)
+        self.force
     }
 }
 
-/// A paired pressure event arrives shortly before the button press. A
-/// regular mouse press after the pen is put away starts at full opacity.
-fn pointer_start_pressure(last: Option<(Instant, f32)>, now: Instant) -> f32 {
+/// A paired pressure event can arrive shortly before the button press.
+fn pointer_start_pressure(last: Option<(Instant, f32)>, now: Instant) -> Option<f32> {
     last.filter(|(at, _)| now.saturating_duration_since(*at) <= Duration::from_millis(150))
-        .map_or(1.0, |(_, pressure)| pressure)
+        .map(|(_, pressure)| pressure)
 }
 
 fn valid_pressure(pressure: f32) -> Option<f32> {
@@ -1531,7 +1531,7 @@ impl App {
                 }
                 self.spawn_dialog(dialog.pick_file(), DialogReply::LoadMatcap);
             }
-            UiAction::LoadReference => {
+            action @ (UiAction::LoadReference | UiAction::LoadVertexPaintImage) => {
                 if self.dialog_active {
                     return;
                 }
@@ -1541,9 +1541,13 @@ impl App {
                     dialog = dialog.set_parent(&g.window);
                 }
                 let doc_id = self.editor.documents[self.editor.active_document].id;
-                self.spawn_dialog(dialog.pick_file(), move |path| DialogReply::LoadReference {
-                    doc_id,
-                    imported: path.map(|path| crate::references::load(&path)),
+                self.spawn_dialog(dialog.pick_file(), move |path| {
+                    let imported = path.map(|path| crate::references::load(&path));
+                    if matches!(action, UiAction::LoadVertexPaintImage) {
+                        DialogReply::LoadVertexPaintImage { doc_id, imported }
+                    } else {
+                        DialogReply::LoadReference { doc_id, imported }
+                    }
                 });
             }
             UiAction::LoadAlpha | UiAction::LoadSurfaceNoiseAlpha => {
@@ -1780,6 +1784,12 @@ impl App {
                     Ok(image) => crate::references::insert(&mut self.editor, doc_id, image),
                     Err(err) => self.editor.status = err,
                 },
+                DialogReply::LoadVertexPaintImage { doc_id, imported: Some(result) } if self.editor.id == doc_id => {
+                    match result {
+                        Ok(image) => self.editor.set_vertex_paint_image(image),
+                        Err(err) => self.editor.status = err,
+                    }
+                }
                 DialogReply::LoadAlpha { doc_id, imported: Some(result) } => match result {
                     Ok(imported) => self.editor.finish_alpha_import(doc_id, imported),
                     Err(err) => self.editor.status = err,
@@ -2351,7 +2361,7 @@ impl ApplicationHandler for App {
                     log::info!("pen pressure is coming in (first reading {pressure:.3})");
                 }
                 if self.touches.is_empty() {
-                    self.editor.pressure = pressure;
+                    self.editor.set_pointer_pressure(Some(pressure));
                 }
                 self.editor.pen_seen = true;
                 self.last_pressure = Some((Instant::now(), pressure));
@@ -2408,7 +2418,8 @@ impl ApplicationHandler for App {
                     match state {
                         ElementState::Pressed if !over_egui && self.editor.pointer_in_full_canvas() => {
                             if b == PointerButton::Primary && self.touches.is_empty() {
-                                self.editor.pressure = pointer_start_pressure(self.last_pressure, Instant::now());
+                                self.editor
+                                    .set_pointer_pressure(pointer_start_pressure(self.last_pressure, Instant::now()));
                             }
                             self.editor.pointer_down(b)
                         }
@@ -2433,7 +2444,7 @@ impl ApplicationHandler for App {
                         let pressure = contact.pressure(force_pressure);
                         self.touches.insert(t.id, contact);
                         if self.touches.len() == 1 {
-                            self.editor.pressure = pressure;
+                            self.editor.set_pointer_pressure(pressure);
                             self.editor.pointer = Some(pos);
                             if !over_egui && self.editor.pointer_in_full_canvas() {
                                 self.editor.pointer_down(PointerButton::Primary);
@@ -2464,7 +2475,7 @@ impl ApplicationHandler for App {
                             self.editor.pointer_moved(pos);
                         } else if self.touches.len() == 1 {
                             if let Some(pressure) = pressure {
-                                self.editor.pressure = pressure;
+                                self.editor.set_pointer_pressure(pressure);
                                 self.editor.pointer_moved(pos);
                             }
                         } else if self.touches.len() == 2 {
@@ -2829,24 +2840,24 @@ mod tests {
     }
 
     #[test]
-    fn pen_press_starts_at_the_fresh_pressure_and_regular_mouse_at_full() {
+    fn pen_press_uses_fresh_pressure_and_regular_mouse_has_no_force() {
         let at = Instant::now();
-        assert_eq!(pointer_start_pressure(Some((at, 0.04)), at), 0.04);
-        assert_eq!(pointer_start_pressure(Some((at, 0.0)), at + Duration::from_millis(5)), 0.0);
-        assert_eq!(pointer_start_pressure(Some((at, 0.04)), at + Duration::from_secs(2)), 1.0);
-        assert_eq!(pointer_start_pressure(None, at), 1.0);
+        assert_eq!(pointer_start_pressure(Some((at, 0.04)), at), Some(0.04));
+        assert_eq!(pointer_start_pressure(Some((at, 0.0)), at + Duration::from_millis(5)), Some(0.0));
+        assert_eq!(pointer_start_pressure(Some((at, 0.04)), at + Duration::from_secs(2)), None);
+        assert_eq!(pointer_start_pressure(None, at), None);
     }
 
     #[test]
     fn a_contact_keeps_its_force_when_a_pen_packet_drops_it() {
         let mut contact =
             TouchPoint { start_pos: Vec2::ZERO, pos: Vec2::ZERO, _start_time: Instant::now(), force: None };
-        assert_eq!(contact.pressure(None), 1.0, "an unpressured contact can draw");
-        assert_eq!(contact.pressure(valid_pressure(0.08)), 0.08);
-        assert_eq!(contact.pressure(None), 0.08);
-        assert_eq!(contact.pressure(valid_pressure(f32::NAN)), 0.08);
-        assert_eq!(contact.pressure(valid_pressure(0.0)), 0.0);
-        assert_eq!(contact.pressure(None), 0.0);
+        assert_eq!(contact.pressure(None), None, "a missing reading stays distinct from measured force");
+        assert_eq!(contact.pressure(valid_pressure(0.08)), Some(0.08));
+        assert_eq!(contact.pressure(None), Some(0.08));
+        assert_eq!(contact.pressure(valid_pressure(f32::NAN)), Some(0.08));
+        assert_eq!(contact.pressure(valid_pressure(0.0)), Some(0.0));
+        assert_eq!(contact.pressure(None), Some(0.0));
     }
 
     #[test]

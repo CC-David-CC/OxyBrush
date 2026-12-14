@@ -15,6 +15,7 @@ use std::fmt;
 use std::io::{self, Write};
 use std::path::Path;
 
+pub mod alpha_png;
 pub mod bridge;
 mod fbx_import;
 mod gltf;

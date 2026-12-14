@@ -32,6 +32,7 @@ pub enum UiAction {
     LoadAlpha,
     LoadSurfaceNoiseAlpha,
     LoadReference,
+    LoadVertexPaintImage,
     /// Save the selected alpha as a PNG.
     ExportAlpha,
     /// Load a PNG/JPEG image as a custom matcap.
@@ -1016,6 +1017,9 @@ pub fn draw(ui: &mut Ui, ed: &mut Editor) -> (Option<UiAction>, egui::Rect) {
 
     if std::mem::take(&mut ed.request_load_alpha) {
         action = Some(UiAction::LoadAlpha);
+    }
+    if std::mem::take(&mut ed.load_vertex_paint_image) {
+        action = Some(UiAction::LoadVertexPaintImage);
     }
     if std::mem::take(&mut ed.request_export_alpha) {
         action = Some(UiAction::ExportAlpha);
@@ -7877,6 +7881,23 @@ fn color_actions(ui: &mut Ui, ed: &mut Editor) {
 }
 
 fn stroke_section(ui: &mut Ui, ed: &mut Editor) {
+    if ed.brush_kind == BrushKind::Paint {
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .button("Load vertex paint image…")
+                .on_hover_text("Project an image onto vertex colors with a Paint stamp.")
+                .clicked()
+            {
+                ed.load_vertex_paint_image = true;
+            }
+            if let Some(image) = &ed.vertex_paint_image {
+                ui.label(&image.placement.name);
+                if ui.button("Clear image").clicked() {
+                    ed.vertex_paint_image = None;
+                }
+            }
+        });
+    }
     egui::Grid::new("stroke").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
         ui.label("Mode");
         tips::hover(
@@ -9629,7 +9650,7 @@ fn draw_brush_cursor(ui: &Ui, ed: &mut Editor, canvas: egui::Rect) {
     // `ed.drag` holds a borrow that the surface cursor cannot share.
     enum Mark {
         Select { points: Vec<Vec2>, shape: crate::editor::SelectShape, action: crate::editor::SelectAction },
-        Deferred { mode: StrokeMode, start: Vec2 },
+        Deferred { mode: StrokeMode, kind: BrushKind, start: Vec2, peak_pressure: Option<f32> },
         MaskGesture { start: Vec2 },
         InsertPrimitive { start_pixel: Vec2 },
         CurveCut { kind: BrushKind, start: Vec2, current: Vec2, offset: Vec2 },
@@ -9642,7 +9663,9 @@ fn draw_brush_cursor(ui: &Ui, ed: &mut Editor, canvas: egui::Rect) {
         Drag::Select { points, shape, action, .. } => {
             Mark::Select { points: points.clone(), shape: *shape, action: *action }
         }
-        Drag::Deferred { mode, start, .. } => Mark::Deferred { mode: *mode, start: *start },
+        Drag::Deferred { mode, kind, start, peak_pressure, .. } => {
+            Mark::Deferred { mode: *mode, kind: *kind, start: *start, peak_pressure: *peak_pressure }
+        }
         Drag::MaskGesture { start } => Mark::MaskGesture { start: *start },
         Drag::InsertPrimitive { start_pixel, .. } => Mark::InsertPrimitive { start_pixel: *start_pixel },
         Drag::CurveCut { kind, start, current, offset, .. } => {
@@ -9768,11 +9791,11 @@ fn draw_brush_cursor(ui: &Ui, ed: &mut Editor, canvas: egui::Rect) {
                 painter.circle_filled(s0, 5.0, line_color);
             }
         }
-        Mark::Deferred { mode, start } => {
+        Mark::Deferred { mode, kind, start, peak_pressure } => {
             let s = to_pt(start);
             let c = ed.accent_color();
             if mode == StrokeMode::Stamp {
-                let r = s.distance(pos).max(4.0);
+                let r = ed.stamp_cursor_radius(kind, s.distance(pos), peak_pressure);
                 if !try_draw_surface_cursor(&painter, ed, start, r, c, false) {
                     painter.circle_stroke(s, r, EStroke::new(1.5, c));
                 }
