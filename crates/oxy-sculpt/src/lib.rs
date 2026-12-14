@@ -9,6 +9,7 @@
 pub mod alpha;
 pub mod detail;
 mod falloff;
+mod paint_image;
 mod paint_jitter;
 pub mod preset;
 pub mod recipe;
@@ -18,6 +19,7 @@ pub mod wire;
 pub use alpha::{Alpha, BuiltinAlpha, wrap_pm1};
 pub use detail::{PartDetail, PartFrame};
 pub use falloff::{Falloff, shift_exponent};
+pub use paint_image::PaintImage;
 pub use paint_jitter::PaintJitter;
 pub use preset::BrushPreset;
 pub use recipe::{RecipeEvent, StoredChange, StrokeRecipe, SurfaceChange, replay_estimate_ms, resculpt};
@@ -476,6 +478,11 @@ pub fn shape_pressure(x: f32, shape: [f32; 4]) -> f32 {
         }
     }
     cubic(0.5 * (lo + hi), y1, y2).clamp(0.0, 1.0)
+}
+
+/// Scale a brush radius by calibrated pen pressure, keeping a 20% minimum.
+pub fn pressure_radius_scale(pressure: f32, size_curve: [f32; 4]) -> f32 {
+    0.2 + 0.8 * shape_pressure(pressure, size_curve)
 }
 
 impl Default for BrushSettings {
@@ -1048,6 +1055,7 @@ pub struct Stroke {
     grab_through: bool,
     /// Paint brush color (sRGB).
     paint: Vec3,
+    image_stamp: Option<paint_image::Stamp>,
     paint_jitter: PaintJitter,
     paint_seed: u64,
     rng: u64,
@@ -1094,6 +1102,7 @@ impl Stroke {
             view: Vec3::ZERO,
             grab_through: false,
             paint: Vec3::ONE,
+            image_stamp: None,
             paint_jitter: PaintJitter::default(),
             paint_seed: 0,
             rng: 0x9e37_79b9_7f4a_7c15,
@@ -1147,7 +1156,9 @@ impl Stroke {
     /// Keep the stroke's inputs as it goes, so [`Stroke::take_recipe`] can
     /// hand back a recipe that makes the same stroke again (RFC 0025).
     pub fn with_recording(mut self) -> Self {
-        self.log = Some(Vec::new());
+        if self.image_stamp.is_none() {
+            self.log = Some(Vec::new());
+        }
         self
     }
 
@@ -1218,6 +1229,20 @@ impl Stroke {
     pub fn with_paint_color(mut self, color: Vec3) -> Self {
         self.paint = color;
         self
+    }
+
+    /// Give a regular Paint stamp an RGB source. Image pixels are session input
+    /// and are not in the stroke recipe format.
+    pub fn with_paint_image(mut self, image: PaintImage, up: Vec3, angle: f32) -> Self {
+        if self.settings.kind == BrushKind::Paint && !self.invert && !self.settings.smooth_paint {
+            self.image_stamp = Some(paint_image::Stamp { image, up, angle });
+            self.discard_recipe();
+        }
+        self
+    }
+
+    pub fn uses_paint_image(&self) -> bool {
+        self.image_stamp.is_some()
     }
 
     /// Set the color variation and seed for this Paint stroke.
@@ -1451,7 +1476,7 @@ impl Stroke {
         let p = s.pressure.clamp(0.0, 1.0);
         let [strength_curve, size_curve] = self.settings.pressure_curves;
         let radius = if self.settings.pressure_radius {
-            self.settings.radius * (0.2 + 0.8 * shape_pressure(p, size_curve))
+            self.settings.radius * pressure_radius_scale(p, size_curve)
         } else {
             self.settings.radius
         };
@@ -1539,6 +1564,20 @@ impl Stroke {
         self.last_dab = Some(s.position);
         self.dab_count += 1;
         let kind = self.settings.kind;
+        if let Some(image) = &self.image_stamp {
+            let frame = image.frame(base);
+            for &transform in &self.transforms {
+                image.apply(
+                    mesh,
+                    &self.settings,
+                    &base.transformed(transform, self.sym_center),
+                    &frame.transformed(transform, self.sym_center),
+                    self.alpha.as_ref(),
+                    touch,
+                );
+            }
+            return;
+        }
         if kind == BrushKind::SnakeHook && base.drag == Vec3::ZERO {
             return;
         }

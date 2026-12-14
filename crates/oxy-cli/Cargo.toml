@@ -18,9 +18,11 @@ oxy-topo.workspace = true
 oxy-doc.workspace = true
 oxy-mcp.workspace = true
 oxy-plugin.workspace = true
-
-[dev-dependencies]
+oxy-sculpt.workspace = true
 glam.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+png.workspace = true

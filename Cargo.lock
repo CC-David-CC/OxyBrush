@@ -2668,7 +2668,9 @@ dependencies = [
  "oxy-mcp",
  "oxy-mesh",
  "oxy-plugin",
+ "oxy-sculpt",
  "oxy-topo",
+ "png",
 ]
 
 [[package]]
@@ -2703,7 +2705,9 @@ dependencies = [
  "fbx-rs",
  "glam",
  "oxy-mesh",
+ "oxy-sculpt",
  "oxy-ztl",
+ "png",
  "serde_json",
  "tobj",
 ]

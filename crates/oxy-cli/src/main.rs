@@ -13,6 +13,8 @@ use oxy_mesh::Mesh;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+mod stamp;
+
 const USAGE: &str = "\
 oxybrush-cli: headless OxyBrush tools
 
@@ -21,6 +23,8 @@ USAGE:
   oxybrush-cli convert  <input> <output>
   oxybrush-cli remesh   <input> <output> [--resolution N] [--adaptivity N] [--preserve-volume]
   oxybrush-cli decimate <input> <output> (--keep PERCENT | --triangles N)
+  oxybrush-cli stamp <input> <output> --alpha PNG --origin X,Y,Z --direction X,Y,Z --radius N
+                       [--strength N] [--rotate DEGREES] [--piece NAME]
   oxybrush-cli lod      <input> <output-prefix> [--levels N] [--format EXT]
   oxybrush-cli split    <input> <output-folder> [--by groups|parts] [--format EXT]
   oxybrush-cli mcp      [file]            stdio MCP server for a local agent (no socket)
@@ -144,6 +148,10 @@ fn run(args: &[String]) -> Result<String, String> {
             };
             let pieces = map_meshes(load(Path::new(pos[0]))?, |m| Ok(oxy_topo::decimate(m, target(m))))?;
             save(&pieces, Path::new(pos[1]), Path::new(pos[0]), export)
+        }
+        "stamp" => {
+            need(2)?;
+            stamp::run(Path::new(pos[0]), Path::new(pos[1]), args, export)
         }
         "lod" => {
             need(2)?;
@@ -414,6 +422,38 @@ mod tests {
         // Split the merged OBJ (one mesh of two loose parts) into parts.
         let split = run(&args(&["split", &d("out.obj"), &d("parts"), "--by", "parts"])).unwrap();
         assert!(split.contains("wrote 2 files"), "{split}");
+        // A headless stamp changes only the named mesh in the project.
+        let mut alpha = png::Encoder::new(std::fs::File::create(d("alpha.png")).unwrap(), 2, 2);
+        alpha.set_color(png::ColorType::Grayscale);
+        alpha.set_depth(png::BitDepth::Eight);
+        alpha.write_header().unwrap().write_image_data(&[32, 128, 255, 64]).unwrap();
+        let mut stamp_args = args(&[
+            "stamp",
+            &d("in.oxb"),
+            &d("stamped.oxb"),
+            "--alpha",
+            &d("alpha.png"),
+            "--origin",
+            "0,0,3",
+            "--direction",
+            "0,0,-1",
+            "--radius",
+            "0.5",
+            "--piece",
+            "Head",
+        ]);
+        assert!(run(&stamp_args).unwrap().contains("stamped.oxb"));
+        let stamped = format::load(&dir.join("stamped.oxb")).unwrap();
+        let before = &scene.pieces[0].mesh;
+        let after = &stamped.pieces[0].mesh;
+        assert_eq!(after.triangles, before.triangles);
+        assert!(before.positions.iter().zip(&after.positions).any(|(a, b)| b.z > a.z));
+        assert_eq!(scene.pieces[1].mesh.positions, stamped.pieces[1].mesh.positions);
+        stamp_args[2] = d("miss.oxb");
+        stamp_args[6] = "4,4,3".into();
+        assert!(run(&stamp_args).unwrap_err().contains("missed"));
+        assert!(!dir.join("miss.oxb").exists());
+
         // Safety and errors.
         assert!(run(&args(&["convert", &d("in.oxb"), &d("in.oxb")])).unwrap_err().contains("refusing"));
         assert!(run(&args(&["convert", &d("missing.obj"), &d("x.glb")])).is_err());

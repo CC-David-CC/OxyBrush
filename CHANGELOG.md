@@ -4,6 +4,15 @@ All notable changes to OxyBrush. The format is based on [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- **Vertex-color image stamps.** Load a color image in Paint's Stroke settings and stamp it on a piece without UVs. [#711](https://github.com/crisprintsstuff/OxyBrush/issues/711)
+- **Headless PNG displacement.** Use `oxybrush-cli stamp` to place a PNG alpha on a mesh or project piece by ray, size, strength, and rotation. [#721](https://github.com/crisprintsstuff/OxyBrush/issues/721)
+
+### Fixed
+
+- **Pen Stamp previews.** The ring follows the pen's size pressure and lifting the pen keeps the pressure used for the preview. [#720](https://github.com/crisprintsstuff/OxyBrush/issues/720)
+
 ## [5.5.0] - 2026-12-09
 
 ### Added

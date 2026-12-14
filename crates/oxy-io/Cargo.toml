@@ -16,6 +16,8 @@ serde_json.workspace = true
 fbx-reader.workspace = true
 fbx-rs.workspace = true
 crc32fast.workspace = true
+oxy-sculpt.workspace = true
+png.workspace = true
 
 # Retain the native parser's ahash map and use the standard map on WASM.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

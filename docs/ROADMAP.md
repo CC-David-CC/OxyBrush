@@ -26,7 +26,8 @@
 |---|---|
 | **Browser preview** | [RFC 0077](rfcs/0077-browser-sculpt-preview.md) packages the browser sculpt preview alongside Stable desktop releases. |
 | **In development** | [OxyMorph](rfcs/0056-sculpt-variants.md) Beta includes linked A / Mix / B views, paintable pins, projected pairs, paint and material mixing, saving and resuming unfinished mixes, and animated GLB export. OxySpheres quad base mesh supports up to six links per joint for hands and feet ([RFC 0038](rfcs/0038-oxyspheres-quad-base-mesh.md)). |
-| **Latest release** | v5.0.2 (2026-12-09). The project README now links to ways to support OxyBrush. [Release notes](releases/v5.0.2.md) |
+| **Latest release** | [v5.5.0](releases/v5.5.0.md) (2026-12-09). |
+| **Unreleased** | Pen Stamp pressure, vertex-color image stamps, and headless PNG displacement. |
 | **Viewport materials** | [RFC 0058](rfcs/0058-transmissive-materials.md) adds per-piece Clear Glass and procedural Frosted Glass with optional thickness-based tint and exit refraction. [Glass materials guide](guides/viewport-glass.md) |
 | **Cloth sculpting (Beta)** | [RFC 0065](rfcs/0065-cloth-sculpting.md) adds pinned draping, a local Cloth Brush, contact against multiple mesh pieces and an adjustable ground plane, and optional area and volume retention. |
 | **Surface fur** | [RFC 0059](rfcs/0059-surface-fur.md) has saved grooming, **Rebind coat** after remeshing, adaptive density per pane, and **Bake for print** for solid tufts. |
